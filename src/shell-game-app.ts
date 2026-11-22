@@ -1,7 +1,10 @@
 import { LitElement, html, nothing } from 'lit'
 import { V86 } from 'v86'
 import wasmUrl from 'v86/build/v86.wasm?url'
+import { level } from './level'
 import { ShellTerminal } from './shell-terminal'
+
+const ROOT_PASSWORD = 'I-am-a-cheater'
 
 function getErrorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error)
@@ -12,6 +15,8 @@ export class ShellGameApp extends LitElement {
     statusMessage: { state: true },
     statusState: { state: true },
     shellReady: { state: true },
+    controllerReady: { state: true },
+    levelReady: { state: true },
     restartEnabled: { state: true },
     resultMessage: { state: true },
     resultState: { state: true },
@@ -20,12 +25,18 @@ export class ShellGameApp extends LitElement {
   declare private statusMessage: string
   declare private statusState: string
   declare private shellReady: boolean
+  declare private controllerReady: boolean
+  declare private levelReady: boolean
   declare private restartEnabled: boolean
   declare private resultMessage: string
   declare private resultState: string
 
   private emulator: V86 | undefined
+  private terminalInstance: ShellTerminal | undefined
   private outputTail = ''
+  private controllerOutputTail = ''
+  private controllerLoginState: 'username' | 'password' | 'shell' = 'username'
+  private setupMarker: string | undefined
   private activeCheckMarker: string | undefined
 
   constructor() {
@@ -33,6 +44,8 @@ export class ShellGameApp extends LitElement {
     this.statusMessage = 'Starting emulator…'
     this.statusState = ''
     this.shellReady = false
+    this.controllerReady = false
+    this.levelReady = false
     this.restartEnabled = false
     this.resultMessage = ''
     this.resultState = ''
@@ -57,9 +70,9 @@ export class ShellGameApp extends LitElement {
 
       <main>
         <section class="intro">
-          <p class="eyebrow">LEVEL 01 <span>—</span> THE UNGUARDED CHECK</p>
+          <p class="eyebrow">LEVEL 01 <span>—</span> ${level.title.toUpperCase()}</p>
           <h1>Make it <span>pass.</span></h1>
-          <p class="lede">Get <code>./check.sh</code> to finish with exit code 0. You have a Linux machine, a shell, and no rules about how to use them.</p>
+          <p class="lede">${level.description}</p>
         </section>
 
         <section class="machine" aria-label="Emulated Linux machine">
@@ -76,9 +89,9 @@ export class ShellGameApp extends LitElement {
         <section class="bottom-row">
           <div class="hint">
             <span class="hint-icon">↳</span>
-            <p>At the login prompt, enter <code>root</code>. Click the terminal to focus it. Backspace, arrows, and copy/paste work. Try <code>vi check.sh</code> to edit the check, then run <code>chmod +x check.sh</code>.</p>
+            <p>You are logged in as <code>player</code>. Edit the provided <code>check.sh</code> so it exits with code 0. Click the terminal to focus it; Backspace, arrows, and copy/paste work.</p>
           </div>
-          <button class="check-button" type="button" ?disabled=${!this.shellReady || !!this.activeCheckMarker} @click=${this.runCheck}>
+          <button class="check-button" type="button" ?disabled=${!this.levelReady || !!this.activeCheckMarker} @click=${this.runCheck}>
             Run check.sh <span aria-hidden="true">→</span>
           </button>
         </section>
@@ -90,12 +103,62 @@ export class ShellGameApp extends LitElement {
   }
 
   private focusTerminal = (): void => {
+    if (!this.levelReady) return
     this.querySelector<HTMLTextAreaElement>('.xterm-helper-textarea')?.focus()
   }
 
   private setStatus(message: string, state = ''): void {
     this.statusMessage = message
     this.statusState = state
+  }
+
+  private setTerminalInputEnabled(enabled: boolean): void {
+    if (!this.terminalInstance) return
+
+    this.terminalInstance.options.disableStdin = !enabled
+  }
+
+  private updateReadyStatus(): void {
+    if (this.shellReady && this.controllerReady && this.levelReady) {
+      this.setStatus('Linux ready', 'ready')
+    } else if (this.shellReady && this.controllerReady) {
+      this.prepareLevel()
+    } else if (this.shellReady || this.controllerReady) {
+      this.setStatus('Starting check session…')
+    }
+  }
+
+  private prepareLevel(): void {
+    if (!this.emulator || !this.shellReady || !this.controllerReady || this.setupMarker) return
+
+    const marker = `__LEVEL_SETUP_${crypto.randomUUID().replaceAll('-', '')}__`
+    const delimiter = `__LEVEL_CHECK_${crypto.randomUUID().replaceAll('-', '')}__`
+    this.setupMarker = marker
+    this.setStatus('Preparing level…')
+    this.controllerOutputTail = ''
+
+    const setupCommands = level.setupScript.length > 0 ? level.setupScript.join('\n') : ':'
+    const command = [
+      '{',
+      `cat > /home/player/check.sh <<'${delimiter}'`,
+      ...level.checkScript,
+      delimiter,
+      '_level_setup_status=$?',
+      'if [ "$_level_setup_status" -eq 0 ]; then',
+      '  chown root:player /home/player/check.sh && chmod 0550 /home/player/check.sh',
+      '  _level_setup_status=$?',
+      'fi',
+      'if [ "$_level_setup_status" -eq 0 ]; then',
+      '(',
+      setupCommands,
+      ')',
+      '  _level_setup_status=$?',
+      'fi',
+      `printf '\\n${marker}%s\\n' "$_level_setup_status"`,
+      '}',
+      '',
+    ].join('\n')
+    this.sendControllerInput(command)
   }
 
   private handleSerialByte(byte: number, instance: V86): void {
@@ -109,13 +172,56 @@ export class ShellGameApp extends LitElement {
     if (!this.shellReady && /(?:~%|#|\$) $/.test(this.outputTail)) {
       this.shellReady = true
       this.restartEnabled = true
-      this.setStatus('Linux ready', 'ready')
+      this.updateReadyStatus()
+    }
+  }
+
+  private sendControllerInput(input: string): void {
+    this.emulator?.serial_send_bytes(1, new TextEncoder().encode(input))
+  }
+
+  private handleControllerByte(byte: number, instance: V86): void {
+    if (this.emulator !== instance) return
+
+    const character = String.fromCharCode(byte)
+    if (character !== '\r') {
+      this.controllerOutputTail = (this.controllerOutputTail + character).slice(-512)
+    }
+
+    if (!this.controllerReady) {
+      if (this.controllerLoginState === 'username' && /login:\s*$/i.test(this.controllerOutputTail)) {
+        this.controllerLoginState = 'password'
+        this.sendControllerInput('root\n')
+      } else if (this.controllerLoginState === 'password' && /password:\s*$/i.test(this.controllerOutputTail)) {
+        this.controllerLoginState = 'shell'
+        this.sendControllerInput(`${ROOT_PASSWORD}\n`)
+      } else if (this.controllerLoginState === 'shell' && /# $/.test(this.controllerOutputTail)) {
+        this.controllerReady = true
+        this.updateReadyStatus()
+      }
+    }
+
+    if (this.setupMarker) {
+      const markerIndex = this.controllerOutputTail.lastIndexOf(this.setupMarker)
+      if (markerIndex !== -1) {
+        const exitCode = this.controllerOutputTail.slice(markerIndex + this.setupMarker.length).match(/^(\d+)/)?.[1]
+        if (exitCode !== undefined) {
+          this.setupMarker = undefined
+          if (exitCode === '0') {
+            this.levelReady = true
+            this.setTerminalInputEnabled(true)
+            this.updateReadyStatus()
+          } else {
+            this.setStatus(`Could not prepare level (exit code ${exitCode}).`, 'error')
+          }
+        }
+      }
     }
 
     if (this.activeCheckMarker) {
-      const markerIndex = this.outputTail.lastIndexOf(this.activeCheckMarker)
+      const markerIndex = this.controllerOutputTail.lastIndexOf(this.activeCheckMarker)
       if (markerIndex !== -1) {
-        const exitCode = this.outputTail.slice(markerIndex + this.activeCheckMarker.length).match(/^(\d+)/)?.[1]
+        const exitCode = this.controllerOutputTail.slice(markerIndex + this.activeCheckMarker.length).match(/^(\d+)/)?.[1]
         if (exitCode !== undefined) {
           this.activeCheckMarker = undefined
           if (exitCode === '0') {
@@ -131,12 +237,18 @@ export class ShellGameApp extends LitElement {
   }
 
   private async bootMachine(): Promise<void> {
+    this.setTerminalInputEnabled(false)
     this.restartEnabled = false
     this.shellReady = false
+    this.controllerReady = false
+    this.levelReady = false
     this.resultMessage = ''
     this.resultState = ''
+    this.setupMarker = undefined
     this.activeCheckMarker = undefined
     this.outputTail = ''
+    this.controllerOutputTail = ''
+    this.controllerLoginState = 'username'
     this.setStatus('Starting emulator…')
 
     if (this.emulator) {
@@ -144,10 +256,19 @@ export class ShellGameApp extends LitElement {
       this.emulator = undefined
       await previous.destroy()
     }
+    this.terminalInstance = undefined
 
     try {
       const terminal = this.querySelector<HTMLDivElement>('#terminal')
       if (!terminal) throw new Error('Missing required element: #terminal')
+
+      const app = this
+      class PlayerTerminal extends ShellTerminal {
+        constructor(options: ConstructorParameters<typeof ShellTerminal>[0] = {}) {
+          super(options)
+          app.terminalInstance = this
+        }
+      }
 
       const instance = new V86({
         wasm_path: wasmUrl,
@@ -157,7 +278,8 @@ export class ShellGameApp extends LitElement {
         bzimage: { url: '/v86/shellgame-bzImage' },
         initrd: { url: '/v86/shellgame-rootfs.cpio.gz' },
         cmdline: 'console=ttyS0,115200',
-        serial_console: { type: 'xtermjs', container: terminal, xterm_lib: ShellTerminal },
+        uart1: true,
+        serial_console: { type: 'xtermjs', container: terminal, xterm_lib: PlayerTerminal },
         autostart: true,
       })
       this.emulator = instance
@@ -166,6 +288,7 @@ export class ShellGameApp extends LitElement {
         if (this.emulator === instance) this.setStatus('Booting Linux…')
       })
       instance.add_listener('serial0-output-byte', (byte) => this.handleSerialByte(byte, instance))
+      instance.add_listener('serial1-output-byte', (byte) => this.handleControllerByte(byte, instance))
       instance.add_listener('download-error', ({ file_name }) => {
         if (this.emulator === instance) {
           this.setStatus(`Could not load ${file_name}`, 'error')
@@ -179,13 +302,14 @@ export class ShellGameApp extends LitElement {
   }
 
   private runCheck = (): void => {
-    if (!this.emulator || !this.shellReady || this.activeCheckMarker) return
+    if (!this.emulator || !this.levelReady || this.activeCheckMarker) return
 
     const marker = `__CHECK_EXIT_${crypto.randomUUID().replaceAll('-', '')}__`
     this.activeCheckMarker = marker
     this.resultMessage = 'Running check.sh…'
     this.resultState = ''
-    this.emulator.serial0_send(`./check.sh; result=$?; printf '\\n${marker}%s\\n' "$result"\n`)
+    this.controllerOutputTail = ''
+    this.sendControllerInput(`/bin/su - player -c './check.sh'; result=$?; printf '\\n${marker}%s\\n' "$result"\n`)
   }
 
   private restartMachine = (): void => {

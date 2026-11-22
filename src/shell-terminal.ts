@@ -8,6 +8,7 @@ export class ShellTerminal extends Terminal {
   constructor(options: ConstructorParameters<typeof Terminal>[0] = {}) {
     super({
       ...options,
+      disableStdin: true,
       fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace',
       fontSize: 13,
       cursorBlink: true,

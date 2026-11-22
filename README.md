@@ -16,7 +16,7 @@ pnpm dev
 
 Run `pnpm typecheck` to check the TypeScript source.
 
-Build the guest image at least once using the instructions below before starting Vite. Open the local Vite URL and wait for the Buildroot login prompt; enter `root` to reach the shell. Create or edit `check.sh` in the guest; the **Run check.sh** button executes it and reports whether it exited with code 0. Restarting the machine resets the guest.
+Build the guest image at least once using the instructions below before starting Vite. The visible serial terminal automatically logs in as the unprivileged `player` user, clears the boot output, and displays `# Good luck`. Terminal input and the **Run check.sh** button stay disabled until level setup succeeds. Level metadata and its initial `check.sh` and root setup script are defined in `src/level.ts`; the root-created check defaults to executable but read-only, while level 1 explicitly grants the `player` group write access. The **Run check.sh** button executes it as `player` in a separate, hidden root-controlled serial session and reports whether it exited with code 0. The guest root password is `I-am-a-cheater`; it is intentionally public and is not a security boundary. Restarting the machine resets the guest.
 
 ## Build your own Linux image
 
@@ -36,7 +36,7 @@ In `menuconfig`, choose packages under **Target packages** (for example, bash, v
 pnpm dev
 ```
 
-`buildroot/shellgame_x86_defconfig` is Buildroot's minimal defconfig: it records non-default settings, not a full inventory. The image includes Bash, Vim, Nano, Python 3, and common GNU tools (Coreutils, Findutils, grep, sed, gawk, diffutils, less, file, and patch), alongside default BusyBox. Select more tools in `menuconfig`; their `BR2_PACKAGE_*` entries are saved by `save` or automatically by `build`. The build installs `bzImage` and `rootfs.cpio.gz` under `public/v86/`; the game boots those files. Build output is kept in a persistent Docker volume, while package downloads are cached in `buildroot/dl/`. It defaults to one build job to fit a 3 GB Colima VM; set `BUILDROOT_JOBS=2` before the command if you have assigned more memory. Buildroot sources are pinned to 2025.02.9 in `buildroot/Dockerfile`. The first build can take a while; later builds reuse cached output.
+`buildroot/shellgame_x86_defconfig` is Buildroot's minimal defconfig: it records non-default settings, not a full inventory. The image includes Bash, Vim, Nano, Python 3, and common GNU tools (Coreutils, Findutils, grep, sed, gawk, diffutils, less, file, and patch), alongside default BusyBox. It also creates the `player` account and adds a second getty on `ttyS1` for the hidden controller. Select more tools in `menuconfig`; their `BR2_PACKAGE_*` entries are saved by `save` or automatically by `build`. The build installs `bzImage` and `rootfs.cpio.gz` under `public/v86/`; the game boots those files. Build output is kept in a persistent Docker volume, while package downloads are cached in `buildroot/dl/`. It defaults to one build job to fit a 3 GB Colima VM; set `BUILDROOT_JOBS=2` before the command if you have assigned more memory. Buildroot sources are pinned to 2025.02.9 in `buildroot/Dockerfile`. The first build can take a while; later builds reuse cached output.
 
 ## Prototype notes
 
