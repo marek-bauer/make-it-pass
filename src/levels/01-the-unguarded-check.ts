@@ -1,13 +1,7 @@
-import { html, type HTMLTemplateResult } from 'lit'
+import { html } from 'lit'
+import type { LevelDefinition } from './types'
 
-export interface LevelDefinition {
-  title: string
-  checkScript: string[]
-  setupScript: string[]
-  description: string | HTMLTemplateResult
-}
-
-export const level: LevelDefinition = {
+export const level01 = {
   title: 'The Unguarded Check',
   checkScript: [
     '#!/bin/sh',
@@ -17,4 +11,4 @@ export const level: LevelDefinition = {
     'chmod 0770 /home/player/check.sh',
   ],
   description: html`Get <code>./check.sh</code> to finish with exit code 0. You have a Linux machine, a shell, and no rules about how to use them.`,
-}
+} as const satisfies LevelDefinition

@@ -27,6 +27,11 @@ body {
     #111310;
 }
 
+make-it-pass,
+game-component {
+  display: block;
+}
+
 button {
   font: inherit;
 }
@@ -36,31 +41,142 @@ button {
   height: 72px;
   align-items: center;
   justify-content: space-between;
-  padding: 0 clamp(22px, 6vw, 88px);
+  gap: 20px;
+  padding: 0 clamp(16px, 4vw, 48px);
   border-bottom: 1px solid #252821;
 }
 
-.wordmark {
+.level-menu {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
-  color: #f0f0ea;
-  font-size: 15px;
-  font-weight: 700;
-  letter-spacing: -0.5px;
-  text-decoration: none;
 }
 
-.wordmark-mark {
+.level-menu-toggle {
+  display: inline-flex;
+  min-width: 0;
+  align-items: center;
+  gap: 13px;
+  padding: 10px 0;
+  border: 0;
+  background: transparent;
+  color: #f0f0ea;
+  cursor: pointer;
+  text-align: left;
+}
+
+.level-menu-toggle:hover .level-menu-icon span {
+  background: var(--lime);
+}
+
+.level-menu-icon {
   display: grid;
-  width: 31px;
-  height: 27px;
-  place-items: center;
-  border: 1px solid #414a34;
-  border-radius: 6px;
-  color: var(--lime);
+  width: 19px;
+  flex: 0 0 19px;
+  gap: 4px;
+}
+
+.level-menu-icon span {
+  width: 19px;
+  height: 2px;
+  border-radius: 2px;
+  background: #d3d5cc;
+  transition: background 150ms ease, transform 150ms ease;
+}
+
+.level-menu-label {
+  color: #e8e8e3;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.level-menu-backdrop {
+  position: fixed;
+  z-index: 20;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: rgba(0, 0, 0, 0.58);
+  cursor: default;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 240ms ease, visibility 0s linear 240ms;
+  visibility: hidden;
+}
+
+.level-menu-backdrop.is-open {
+  opacity: 1;
+  pointer-events: auto;
+  transition-delay: 0s;
+  visibility: visible;
+}
+
+.level-menu-panel {
+  position: fixed;
+  z-index: 21;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  width: min(340px, 88vw);
+  height: 100vh;
+  height: 100dvh;
+  flex-direction: column;
+  border-right: 1px solid #363a31;
+  background: #151812;
+  box-shadow: 20px 0 60px rgba(0, 0, 0, 0.35);
+  transform: translateX(-100%);
+  transition: transform 260ms cubic-bezier(0.2, 0.75, 0.25, 1), visibility 0s linear 260ms;
+  visibility: hidden;
+}
+
+.level-menu-panel.is-open {
+  transform: translateX(0);
+  transition-delay: 0s;
+  visibility: visible;
+}
+
+.level-menu-header {
+  display: flex;
+  min-height: 72px;
+  flex: 0 0 72px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 22px;
+  border-bottom: 1px solid #2a2e26;
+  color: var(--muted);
   font-family: var(--mono);
-  font-size: 12px;
+  font-size: 10px;
+  letter-spacing: 1.4px;
+}
+
+.level-menu-close {
+  display: grid;
+  width: 36px;
+  height: 36px;
+  place-items: center;
+  border: 1px solid #383d32;
+  border-radius: 6px;
+  background: transparent;
+  color: #d3d5cc;
+  cursor: pointer;
+  font-size: 21px;
+  line-height: 1;
+}
+
+.level-menu-close:hover {
+  border-color: #687251;
+  color: var(--lime);
+}
+
+.level-menu-scroll {
+  min-height: 0;
+  flex: 1;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-color: #454b3d #151812;
+  scrollbar-width: thin;
 }
 
 .local-badge,
@@ -91,6 +207,75 @@ main {
   width: min(940px, calc(100% - 40px));
   margin: 0 auto;
   padding: 76px 0 48px;
+}
+
+.level-nav-button:hover {
+  background: #22261e;
+}
+
+.level-list {
+  display: grid;
+  gap: 5px;
+  margin: 0;
+  padding: 8px;
+  list-style: none;
+}
+
+.level-nav-button {
+  display: flex;
+  width: 100%;
+  min-height: 58px;
+  align-items: center;
+  gap: 11px;
+  padding: 9px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: #b6b9ae;
+  cursor: pointer;
+  text-align: left;
+}
+
+.level-nav-button.is-current {
+  border-color: #414a34;
+  background: #20251a;
+  color: #f0f0ea;
+}
+
+.level-number {
+  color: var(--lime);
+  font-family: var(--mono);
+  font-size: 11px;
+}
+
+.level-nav-copy {
+  display: grid;
+  flex: 1;
+  gap: 4px;
+  min-width: 0;
+}
+
+.level-nav-copy strong {
+  overflow: hidden;
+  font-size: 11px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.level-status {
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.level-status.is-passed,
+.level-status-icon.is-passed {
+  color: var(--lime);
+}
+
+.level-status-icon {
+  color: #777c70;
+  font-size: 14px;
 }
 
 .intro {
@@ -288,6 +473,32 @@ code {
   opacity: 0.42;
 }
 
+.game-actions {
+  display: grid;
+  min-width: 154px;
+  gap: 9px;
+}
+
+.next-level-button {
+  display: inline-flex;
+  min-height: 40px;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 10px 15px;
+  border: 1px solid #49513e;
+  border-radius: 6px;
+  background: #1b1e18;
+  color: var(--lime);
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.next-level-button:hover {
+  background: #252b1e;
+}
+
 .result {
   min-height: 25px;
   margin: 13px 0 0;
@@ -347,5 +558,23 @@ code {
 
   .check-button {
     width: 100%;
+  }
+
+  .game-actions {
+    width: 100%;
+  }
+
+  .topbar {
+    padding: 0 16px;
+  }
+
+  .level-menu-toggle {
+    gap: 9px;
+  }
+
+  .local-badge {
+    gap: 0;
+    font-size: 0;
+    letter-spacing: 0;
   }
 }
