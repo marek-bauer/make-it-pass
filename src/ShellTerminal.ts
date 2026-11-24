@@ -14,7 +14,7 @@ export class ShellTerminal extends Terminal {
       cursorBlink: true,
       scrollback: 1000,
       theme: {
-        background: '#0c0e0b',
+        background: '#0c0e12',
         foreground: '#d0e7bb',
         cursor: '#c3f56a',
         selectionBackground: '#34452a',

@@ -5,4 +5,6 @@ export interface LevelDefinition {
   readonly checkScript: readonly string[]
   readonly setupScript: readonly string[]
   readonly description: string | HTMLTemplateResult
+  readonly purpose: string
+  readonly files: readonly string[]
 }

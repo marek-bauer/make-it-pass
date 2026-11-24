@@ -1,5 +1,6 @@
-import { LitElement, html, nothing, type PropertyValues } from 'lit'
+import { LitElement, html, nothing } from 'lit'
 import type { LevelDefinition } from './levels'
+import { shoelaceIcons } from './icons'
 
 export interface LevelSelectionDetail {
   readonly levelIndex: number
@@ -10,67 +11,29 @@ export class LevelMenu extends LitElement {
     levels: { attribute: false },
     selectedIndex: { attribute: false },
     completedLevels: { attribute: false },
-    menuOpen: { state: true },
   }
 
   declare levels: readonly LevelDefinition[]
   declare selectedIndex: number
   declare completedLevels: readonly number[]
-  declare private menuOpen: boolean
 
   constructor() {
     super()
     this.levels = []
     this.selectedIndex = 0
     this.completedLevels = []
-    this.menuOpen = false
   }
 
   protected createRenderRoot(): HTMLElement {
     return this
   }
 
-  protected updated(changedProperties: PropertyValues): void {
-    if (!changedProperties.has('menuOpen')) return
-    const selector = this.menuOpen ? '.level-menu-close' : '.level-menu-toggle'
-    this.querySelector<HTMLButtonElement>(selector)?.focus()
-  }
-
   render() {
     return html`
-      <button
-        class="level-menu-toggle"
-        type="button"
-        aria-expanded=${this.menuOpen}
-        aria-controls="level-menu-panel"
-        aria-label="Show all levels"
-        @click=${this.toggleMenu}
-      >
-        <span class="level-menu-icon" aria-hidden="true"><span></span><span></span><span></span></span>
-        <span class="level-menu-label">All levels</span>
-      </button>
-
-      <button
-        class=${this.menuOpen ? 'level-menu-backdrop is-open' : 'level-menu-backdrop'}
-        type="button"
-        aria-label="Close level menu"
-        aria-hidden=${!this.menuOpen}
-        ?inert=${!this.menuOpen}
-        tabindex="-1"
-        @click=${this.closeMenu}
-      ></button>
-
-      <aside
-        id="level-menu-panel"
-        class=${this.menuOpen ? 'level-menu-panel is-open' : 'level-menu-panel'}
-        aria-label="Level navigation"
-        aria-hidden=${!this.menuOpen}
-        ?inert=${!this.menuOpen}
-        @keydown=${this.handleKeydown}
-      >
+      <aside class="level-menu-panel" aria-label="Level navigation">
         <div class="level-menu-header">
-          <span>LEVELS</span>
-          <button class="level-menu-close" type="button" aria-label="Close level menu" @click=${this.closeMenu}>×</button>
+          <div><span class="panel-kicker">CAMPAIGN</span><h2>All levels</h2></div>
+          <button class="panel-close" type="button" aria-label="Close levels panel" @click=${this.closePanel}><sl-icon src=${shoelaceIcons.close} aria-hidden="true"></sl-icon></button>
         </div>
         <nav class="level-menu-scroll" aria-label="All levels">
           <ol class="level-list">
@@ -88,11 +51,11 @@ export class LevelMenu extends LitElement {
                     <span class="level-nav-copy">
                       <strong>${level.title}</strong>
                       <small class=${passed ? 'level-status is-passed' : 'level-status'}>
-                        ${passed ? 'Passed' : 'Not passed'}
+                        ${passed ? 'Completed' : 'In progress'}
                       </small>
                     </span>
                     <span class=${passed ? 'level-status-icon is-passed' : 'level-status-icon'} aria-hidden="true">
-                      ${passed ? '✓' : '○'}
+                      <sl-icon src=${passed ? shoelaceIcons.verify : shoelaceIcons.inProgress}></sl-icon>
                     </span>
                   </button>
                 </li>
@@ -100,22 +63,13 @@ export class LevelMenu extends LitElement {
             })}
           </ol>
         </nav>
+        <div class="level-menu-footer"><span class="local-indicator"></span> Progress saved in this browser</div>
       </aside>
     `
   }
 
-  private toggleMenu = (): void => {
-    this.menuOpen = !this.menuOpen
-  }
-
-  private closeMenu = (): void => {
-    this.menuOpen = false
-  }
-
-  private handleKeydown = (event: KeyboardEvent): void => {
-    if (event.key !== 'Escape') return
-    event.preventDefault()
-    this.closeMenu()
+  private closePanel = (): void => {
+    this.dispatchEvent(new CustomEvent('level-panel-close', { bubbles: true, composed: true }))
   }
 
   private selectLevel(index: number): void {
@@ -124,7 +78,6 @@ export class LevelMenu extends LitElement {
       composed: true,
       detail: { levelIndex: index },
     }))
-    this.closeMenu()
   }
 }
 

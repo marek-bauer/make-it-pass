@@ -3,9 +3,22 @@ import { match } from 'ts-pattern'
 import type { LevelDefinition } from './levels'
 import { ShellTerminal } from './ShellTerminal'
 import { ShellGameService, VmStatus } from './services/ShellGameService'
+import type { VmState } from './services/ShellGameService'
+import './MachineStatusIndicator'
+import './LevelBriefing'
+import './LevelNotes'
 
 export interface LevelEventDetail {
   levelIndex: number
+}
+
+export interface MachineStatusDetail {
+  readonly state: VmState
+  readonly resultMessage: string
+  readonly resultState: string
+  readonly canRestart: boolean
+  readonly canVerify: boolean
+  readonly canAdvance: boolean
 }
 
 function getErrorMessage(error: unknown): string {
@@ -18,6 +31,8 @@ export class GameComponent extends LitElement {
     levelIndex: { attribute: false },
     hasNextLevel: { attribute: false },
     completed: { attribute: false },
+    infoPanelOpen: { attribute: false },
+    notesOpen: { attribute: false },
     levelPassed: { state: true },
     resultMessage: { state: true },
     resultState: { state: true },
@@ -28,20 +43,24 @@ export class GameComponent extends LitElement {
   declare levelIndex: number
   declare hasNextLevel: boolean
   declare completed: boolean
+  declare infoPanelOpen: boolean
+  declare notesOpen: boolean
   declare private levelPassed: boolean
   declare private resultMessage: string
   declare private resultState: string
   declare private serviceErrorMessage: string
-
   private readonly gameService: ShellGameService
   private terminalInstance: ShellTerminal | undefined
   private operationGeneration: number = 0
+  private lastReportedStatus: string = ''
 
   constructor() {
     super()
     this.levelIndex = 0
     this.hasNextLevel = false
     this.completed = false
+    this.infoPanelOpen = true
+    this.notesOpen = false
     this.levelPassed = false
     this.resultMessage = ''
     this.resultState = ''
@@ -78,6 +97,7 @@ export class GameComponent extends LitElement {
     if (this.terminalInstance) {
       this.terminalInstance.options.disableStdin = !this.levelReady
     }
+    this.reportMachineStatus()
     if (changedProperties.has('level') && this.level && this.terminalInstance) {
       this.operationGeneration += 1
       queueMicrotask(this.resetGame)
@@ -89,41 +109,26 @@ export class GameComponent extends LitElement {
     if (!level) return nothing
 
     return html`
-      <main>
-        <section class="intro">
-          <p class="eyebrow">LEVEL ${String(this.levelIndex + 1).padStart(2, '0')} <span>—</span> ${level.title.toUpperCase()}</p>
-          <h1>Make it <span>pass.</span></h1>
-          <p class="lede">${level.description}</p>
-        </section>
-
-        <section class="machine" aria-label="Emulated Linux machine">
-          <div class="machine-bar">
-            <div class="machine-title"><span class="machine-dot"></span><span>buildroot / x86</span></div>
-            <div class="machine-actions">
-              <span class="machine-status" role="status" data-state=${this.statusState || nothing}>${this.statusMessage}</span>
-              <button class="quiet-button" type="button" ?disabled=${!this.restartEnabled} @click=${this.restartMachine}>Restart machine</button>
-            </div>
+      <main class=${this.workspaceClass}>
+        <section class="terminal-panel" aria-label="Emulated Linux machine">
+          <div class="terminal-tabbar">
+            <div class="terminal-tab">player@make-it-pass <span class="terminal-path">~/</span></div>
+            <machine-status-indicator .state=${this.machineState}></machine-status-indicator>
           </div>
           <div id="terminal" class="terminal" role="application" aria-label="Linux serial terminal" @click=${this.focusTerminal}></div>
         </section>
 
-        <section class="bottom-row">
-          <div class="hint">
-            <span class="hint-icon">↳</span>
-            <p>You are logged in as <code>player</code>. Edit the provided <code>check.sh</code> so it exits with code 0. Click the terminal to focus it; Backspace, arrows, and copy/paste work.</p>
-          </div>
-          <div class="game-actions">
-            <button class="check-button" type="button" ?disabled=${!this.levelReady || this.checkRunning} @click=${this.runCheck}>
-              Run check.sh <span aria-hidden="true">→</span>
-            </button>
-            ${this.hasNextLevel && (this.completed || this.levelPassed)
-              ? html`<button class="next-level-button" type="button" @click=${this.requestNextLevel}>Next level <span aria-hidden="true">→</span></button>`
-              : nothing}
-          </div>
-        </section>
-
-        <p class="result" role="status" aria-live="polite" data-state=${this.resultState || nothing}>${this.resultMessage}</p>
-        <p class="fine-print">Everything runs in this tab. The guest has no network device and does not access your files.</p>
+        <level-briefing
+          .description=${level.description}
+          .purpose=${level.purpose}
+          .files=${level.files}
+          .levelIndex=${this.levelIndex}
+          .open=${this.infoPanelOpen}
+        ></level-briefing>
+        <level-notes
+          .levelIndex=${this.levelIndex}
+          .open=${this.notesOpen}
+        ></level-notes>
       </main>
     `
   }
@@ -146,25 +151,18 @@ export class GameComponent extends LitElement {
     }
   }
 
-  private get statusMessage(): string {
-    if (this.serviceErrorMessage) return this.serviceErrorMessage
-
-    return match(this.gameService.state)
-      .with({ status: VmStatus.Stopped }, () => 'VM stopped')
-      .with({ status: VmStatus.Starting }, () => 'Starting emulator…')
-      .with({ status: VmStatus.Booting }, () => 'Booting Linux…')
-      .with({ status: VmStatus.Connecting }, () => 'Starting check session…')
-      .with({ status: VmStatus.Preparing }, () => 'Preparing level…')
-      .with({ status: VmStatus.Ready }, () => 'Linux ready')
-      .with({ status: VmStatus.Error }, ({ message }) => message)
-      .exhaustive()
+  private get machineState(): VmState {
+    return this.serviceErrorMessage
+      ? { status: VmStatus.Error, message: this.serviceErrorMessage }
+      : this.gameService.state
   }
 
-  private get statusState(): string {
-    return match(this.gameService.status)
-      .with(VmStatus.Ready, () => 'ready')
-      .with(VmStatus.Error, () => 'error')
-      .otherwise(() => this.serviceErrorMessage ? 'error' : '')
+  private get workspaceClass(): string {
+    return [
+      'game-workspace',
+      this.infoPanelOpen ? 'with-info' : '',
+      this.notesOpen ? 'with-notes' : '',
+    ].filter(Boolean).join(' ')
   }
 
   private get restartEnabled(): boolean {
@@ -179,9 +177,37 @@ export class GameComponent extends LitElement {
     return this.gameService.isChecking
   }
 
+  private reportMachineStatus(): void {
+    const detail: MachineStatusDetail = {
+      state: this.machineState,
+      resultMessage: this.resultMessage,
+      resultState: this.resultState,
+      canRestart: this.restartEnabled,
+      canVerify: this.levelReady && !this.checkRunning,
+      canAdvance: this.hasNextLevel && (this.completed || this.levelPassed),
+    }
+    const status = JSON.stringify(detail)
+    if (status === this.lastReportedStatus) return
+
+    this.lastReportedStatus = status
+    this.dispatchEvent(new CustomEvent<MachineStatusDetail>('machine-status-change', {
+      bubbles: true,
+      composed: true,
+      detail,
+    }))
+  }
+
   private focusTerminal = (): void => {
     if (!this.levelReady) return
     this.terminalInstance?.focus()
+  }
+
+  verifySolution = (): void => {
+    this.runCheck()
+  }
+
+  restartMachine = (): void => {
+    this.resetGame()
   }
 
   private runCheck = (): void => {
@@ -224,16 +250,6 @@ export class GameComponent extends LitElement {
     }))
   }
 
-  private requestNextLevel = (): void => {
-    if (!this.hasNextLevel || !(this.completed || this.levelPassed)) return
-
-    this.dispatchEvent(new CustomEvent<LevelEventDetail>('next-level', {
-      bubbles: true,
-      composed: true,
-      detail: { levelIndex: this.levelIndex },
-    }))
-  }
-
   private resetGame = (): void => {
     const service = this.gameService
     const level = this.level
@@ -250,9 +266,6 @@ export class GameComponent extends LitElement {
     })
   }
 
-  private restartMachine = (): void => {
-    this.resetGame()
-  }
 }
 
 customElements.define('game-component', GameComponent)
