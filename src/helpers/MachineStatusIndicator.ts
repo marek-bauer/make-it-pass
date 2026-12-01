@@ -3,9 +3,9 @@ import { property } from 'lit/decorators.js'
 import { VmStatus, type VmState } from '../services/ShellGameService'
 
 export class MachineStatusIndicator extends LitElement {
-  @property({ attribute: false }) accessor state: VmState = { status: VmStatus.Stopped }
-  @property({ type: Boolean }) accessor compact = false
-  @property({ type: String }) accessor caption = ''
+  @property({ attribute: false }) state: VmState = { status: VmStatus.Stopped }
+  @property({ type: Boolean }) compact = false
+  @property({ type: String }) caption = ''
 
   constructor() {
     super()

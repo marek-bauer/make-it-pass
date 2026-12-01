@@ -29,17 +29,17 @@ function getErrorMessage(error: unknown): string {
 }
 
 export class GameComponent extends LitElement {
-  @property({ attribute: false }) accessor level: LevelDefinition | undefined = undefined
-  @property({ attribute: false }) accessor levelIndex = 0
-  @property({ attribute: false }) accessor hasNextLevel = false
-  @property({ attribute: false }) accessor completed = false
-  @property({ attribute: false }) accessor infoPanelOpen = true
-  @property({ attribute: false }) accessor notesOpen = false
-  @state() private accessor levelPassed = false
-  @state() private accessor resultMessage = ''
-  @state() private accessor resultState = ''
-  @state() private accessor serviceErrorMessage = ''
-  @state() private accessor currentDirectory = '~/'
+  @property({ attribute: false }) level: LevelDefinition | undefined = undefined
+  @property({ attribute: false }) levelIndex = 0
+  @property({ attribute: false }) hasNextLevel = false
+  @property({ attribute: false }) completed = false
+  @property({ attribute: false }) infoPanelOpen = true
+  @property({ attribute: false }) notesOpen = false
+  @state() private levelPassed = false
+  @state() private resultMessage = ''
+  @state() private resultState = ''
+  @state() private serviceErrorMessage = ''
+  @state() private currentDirectory = '~/'
   private readonly gameService: ShellGameService
   private terminalInstance: ShellTerminal | undefined
   private operationGeneration: number = 0
@@ -255,7 +255,7 @@ export class GameComponent extends LitElement {
     this.resultMessage = ''
     this.resultState = ''
     this.levelPassed = this.completed
-    service.reset(level.checkScript, level.setupScript).catch((error: unknown) => {
+    service.reset(level.checkScript, level.setupScript, level.checkAsRoot).catch((error: unknown) => {
       if (generation !== this.operationGeneration) return
       this.serviceErrorMessage = getErrorMessage(error)
     })

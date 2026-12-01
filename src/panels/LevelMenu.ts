@@ -8,9 +8,9 @@ export interface LevelSelectionDetail {
 }
 
 export class LevelMenu extends LitElement {
-  @property({ attribute: false }) accessor levels: readonly LevelDefinition[] = []
-  @property({ attribute: false }) accessor selectedIndex: number | undefined = undefined
-  @property({ attribute: false }) accessor completedLevels: readonly number[] = []
+  @property({ attribute: false }) levels: readonly LevelDefinition[] = []
+  @property({ attribute: false }) selectedIndex: number | undefined = undefined
+  @property({ attribute: false }) completedLevels: readonly number[] = []
 
   constructor() {
     super()

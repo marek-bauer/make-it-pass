@@ -5,11 +5,11 @@ import { shoelaceIcons } from '../utils/icons'
 import '../helpers/CopyableCode'
 
 export class LevelBriefing extends LitElement {
-  @property({ attribute: false }) accessor description: LevelDefinition['description'] = ''
-  @property({ attribute: false }) accessor purpose: LevelDefinition['purpose'] = ''
-  @property({ attribute: false }) accessor files: LevelDefinition['files'] = []
-  @property({ attribute: false }) accessor levelIndex = 0
-  @property({ attribute: false }) accessor open = false
+  @property({ attribute: false }) description: LevelDefinition['description'] = ''
+  @property({ attribute: false }) purpose: LevelDefinition['purpose'] = ''
+  @property({ attribute: false }) files: LevelDefinition['files'] = []
+  @property({ attribute: false }) levelIndex = 0
+  @property({ attribute: false }) open = false
 
   constructor() {
     super()

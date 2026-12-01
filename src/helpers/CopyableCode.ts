@@ -7,9 +7,9 @@ function getErrorMessage(error: unknown): string {
 }
 
 export class CopyableCode extends LitElement {
-  @property({ type: String }) accessor value = ''
-  @state() private accessor copyState = ''
-  @state() private accessor copyError = ''
+  @property({ type: String }) value = ''
+  @state() private copyState = ''
+  @state() private copyError = ''
 
   constructor() {
     super()

@@ -28,11 +28,11 @@ function loadNotes(): Readonly<Record<string, string>> {
 }
 
 export class LevelNotes extends LitElement {
-  @property({ attribute: false }) accessor levelIndex = 0
-  @property({ attribute: false }) accessor open = false
-  @state() private accessor notesByLevel: Readonly<Record<string, string>> = {}
-  @state() private accessor notesCopyMessage = ''
-  @state() private accessor notesCopyState = ''
+  @property({ attribute: false }) levelIndex = 0
+  @property({ attribute: false }) open = false
+  @state() private notesByLevel: Readonly<Record<string, string>> = {}
+  @state() private notesCopyMessage = ''
+  @state() private notesCopyState = ''
 
   constructor() {
     super()

@@ -49,6 +49,7 @@ export class ShellGameService implements ReactiveController {
   private terminalInputSubscription: { dispose(): void } | undefined
   private emulator: V86 | undefined
   private checkScript: readonly string[] = []
+  private checkAsRoot: boolean = false
   private preparationScript: readonly string[] = []
   private stateValue: VmState = { status: VmStatus.Stopped }
   private restartEnabled: boolean = false
@@ -153,12 +154,13 @@ export class ShellGameService implements ReactiveController {
   }
 
   /** Restarts the VM, provisions check.sh, and resolves when level setup succeeds. */
-  reset(checkScript: readonly string[], preparationScript: readonly string[]): Promise<void> {
+  reset(checkScript: readonly string[], preparationScript: readonly string[], checkAsRoot: boolean = false): Promise<void> {
     this.generation += 1
     this.clearDirectoryCheck()
     const generation = this.generation
     this.rejectPending(new Error('The VM was reset.'))
     this.checkScript = [...checkScript]
+    this.checkAsRoot = checkAsRoot
     this.preparationScript = [...preparationScript]
     this.shellReady = false
     this.controllerReady = false
@@ -181,7 +183,7 @@ export class ShellGameService implements ReactiveController {
     return ready
   }
 
-  /** Runs check.sh as the player and resolves with its success or exit code. */
+  /** Runs check.sh with the level's configured permissions and resolves with its result. */
   check(): Promise<CheckResult> {
     if (!this.emulator || !this.isReady) {
       return Promise.reject(new Error('The VM is not ready to run check.sh.'))
@@ -201,7 +203,10 @@ export class ShellGameService implements ReactiveController {
     this.host.requestUpdate()
 
     try {
-      this.sendControllerInput(`/bin/su - player -c './check.sh'; result=$?; printf '\\n${marker}%s\\n' "$result"\n`)
+      const checkCommand = this.checkAsRoot
+        ? '/bin/sh /home/player/check.sh'
+        : `/bin/su - player -c './check.sh'`
+      this.sendControllerInput(`${checkCommand}; result=$?; printf '\\n${marker}%s\\n' "$result"\n`)
     } catch (error: unknown) {
       const activeCheck = this.activeCheck
       this.activeCheck = undefined

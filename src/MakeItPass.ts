@@ -66,12 +66,12 @@ function loadProgress(): SavedProgress {
 }
 
 export class MakeItPass extends LitElement {
-  @state() private accessor selectedIndex: number | null = null
-  @state() private accessor completedLevels: readonly number[] = []
-  @state() private accessor levelsOpen = true
-  @state() private accessor infoOpen = false
-  @state() private accessor notesOpen = false
-  @state() private accessor machineStatus: MachineStatusDetail = {
+  @state() private selectedIndex: number | null = null
+  @state() private completedLevels: readonly number[] = []
+  @state() private levelsOpen = true
+  @state() private infoOpen = false
+  @state() private notesOpen = false
+  @state() private machineStatus: MachineStatusDetail = {
     state: { status: VmStatus.Stopped },
     resultMessage: '',
     resultState: '',
