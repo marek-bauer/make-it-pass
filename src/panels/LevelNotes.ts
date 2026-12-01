@@ -1,4 +1,5 @@
 import { LitElement, html, nothing, type PropertyValues } from 'lit'
+import { property, state } from 'lit/decorators.js'
 import { live } from 'lit/directives/live.js'
 
 const NOTES_STORAGE_KEY = 'make-it-pass.notes.v1'
@@ -27,19 +28,11 @@ function loadNotes(): Readonly<Record<string, string>> {
 }
 
 export class LevelNotes extends LitElement {
-  static properties = {
-    levelIndex: { attribute: false },
-    open: { attribute: false },
-    notesByLevel: { state: true },
-    notesCopyMessage: { state: true },
-    notesCopyState: { state: true },
-  }
-
-  declare levelIndex: number
-  declare open: boolean
-  declare private notesByLevel: Readonly<Record<string, string>>
-  declare private notesCopyMessage: string
-  declare private notesCopyState: string
+  @property({ attribute: false }) accessor levelIndex = 0
+  @property({ attribute: false }) accessor open = false
+  @state() private accessor notesByLevel: Readonly<Record<string, string>> = {}
+  @state() private accessor notesCopyMessage = ''
+  @state() private accessor notesCopyState = ''
 
   constructor() {
     super()

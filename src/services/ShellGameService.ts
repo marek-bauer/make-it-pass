@@ -1,7 +1,7 @@
 import type { ReactiveController, ReactiveControllerHost } from 'lit'
 import { V86, type Event as V86Event } from 'v86'
 import wasmUrl from 'v86/build/v86.wasm?url'
-import type { ShellTerminal } from '../ShellTerminal'
+import type { ShellTerminal } from '../helpers/ShellTerminal'
 
 const ROOT_PASSWORD = 'I-am-a-cheater'
 const INITIAL_DIRECTORY_CHECK_DELAY_MS = 100
@@ -232,6 +232,7 @@ export class ShellGameService implements ReactiveController {
         cmdline: 'console=ttyS0,115200',
         uart1: true,
         uart2: true,
+        disable_mouse: true,
         serial_console: { type: 'none' },
         autostart: true,
       })

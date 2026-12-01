@@ -1,10 +1,12 @@
 import { LitElement, html, nothing } from 'lit'
+import { state } from 'lit/decorators.js'
 import { levels } from './levels'
-import './GameComponent'
-import './LevelMenu'
-import { shoelaceIcons } from './icons'
-import type { GameComponent, LevelEventDetail, MachineStatusDetail } from './GameComponent'
-import type { LevelSelectionDetail } from './LevelMenu'
+import './panels/GameComponent'
+import './panels/LevelMenu'
+import './helpers/CopyableCode'
+import { shoelaceIcons } from './utils/icons'
+import type { GameComponent, LevelEventDetail, MachineStatusDetail } from './panels/GameComponent'
+import type { LevelSelectionDetail } from './panels/LevelMenu'
 import { VmStatus } from './services/ShellGameService'
 
 const PROGRESS_STORAGE_KEY = 'make-it-pass.progress.v1'
@@ -64,21 +66,19 @@ function loadProgress(): SavedProgress {
 }
 
 export class MakeItPass extends LitElement {
-  static properties = {
-    selectedIndex: { state: true },
-    completedLevels: { state: true },
-    levelsOpen: { state: true },
-    infoOpen: { state: true },
-    notesOpen: { state: true },
-    machineStatus: { state: true },
+  @state() private accessor selectedIndex: number | null = null
+  @state() private accessor completedLevels: readonly number[] = []
+  @state() private accessor levelsOpen = true
+  @state() private accessor infoOpen = false
+  @state() private accessor notesOpen = false
+  @state() private accessor machineStatus: MachineStatusDetail = {
+    state: { status: VmStatus.Stopped },
+    resultMessage: '',
+    resultState: '',
+    canRestart: false,
+    canVerify: false,
+    canAdvance: false,
   }
-
-  declare private selectedIndex: number | null
-  declare private completedLevels: readonly number[]
-  declare private levelsOpen: boolean
-  declare private infoOpen: boolean
-  declare private notesOpen: boolean
-  declare private machineStatus: MachineStatusDetail
 
   constructor() {
     super()
@@ -198,8 +198,8 @@ export class MakeItPass extends LitElement {
                 </p>
                 <p class="welcome-description">
                   Each level gives you an isolated Linux machine and a verifier. Explore
-                  the machine, figure out what <code>check.sh</code> measures, and make
-                  the check pass—even if your solution isn’t the expected one.
+                  the machine, figure out what <copyable-code value="check.sh"></copyable-code> measures, and make
+                  the check pass—even if your solution isn't the expected one.
                 </p>
                 <div class="welcome-prompt">
                   <sl-icon src=${shoelaceIcons.levels} aria-hidden="true"></sl-icon>

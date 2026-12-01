@@ -1,21 +1,16 @@
 import { LitElement, html, nothing } from 'lit'
-import type { LevelDefinition } from './levels'
-import { shoelaceIcons } from './icons'
+import { property } from 'lit/decorators.js'
+import type { LevelDefinition } from '../levels'
+import { shoelaceIcons } from '../utils/icons'
 
 export interface LevelSelectionDetail {
   readonly levelIndex: number
 }
 
 export class LevelMenu extends LitElement {
-  static properties = {
-    levels: { attribute: false },
-    selectedIndex: { attribute: false },
-    completedLevels: { attribute: false },
-  }
-
-  declare levels: readonly LevelDefinition[]
-  declare selectedIndex: number | undefined
-  declare completedLevels: readonly number[]
+  @property({ attribute: false }) accessor levels: readonly LevelDefinition[] = []
+  @property({ attribute: false }) accessor selectedIndex: number | undefined = undefined
+  @property({ attribute: false }) accessor completedLevels: readonly number[] = []
 
   constructor() {
     super()

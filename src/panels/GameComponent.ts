@@ -1,10 +1,11 @@
 import { LitElement, html, nothing, type PropertyValues } from 'lit'
+import { property, state } from 'lit/decorators.js'
 import { match } from 'ts-pattern'
-import type { LevelDefinition } from './levels'
-import { ShellTerminal } from './ShellTerminal'
-import { ShellGameService, VmStatus } from './services/ShellGameService'
-import type { VmState } from './services/ShellGameService'
-import './MachineStatusIndicator'
+import type { LevelDefinition } from '../levels'
+import { ShellTerminal } from '../helpers/ShellTerminal'
+import { ShellGameService, VmStatus } from '../services/ShellGameService'
+import type { VmState } from '../services/ShellGameService'
+import '../helpers/MachineStatusIndicator'
 import './LevelBriefing'
 import './LevelNotes'
 
@@ -28,31 +29,17 @@ function getErrorMessage(error: unknown): string {
 }
 
 export class GameComponent extends LitElement {
-  static properties = {
-    level: { attribute: false },
-    levelIndex: { attribute: false },
-    hasNextLevel: { attribute: false },
-    completed: { attribute: false },
-    infoPanelOpen: { attribute: false },
-    notesOpen: { attribute: false },
-    levelPassed: { state: true },
-    resultMessage: { state: true },
-    resultState: { state: true },
-    serviceErrorMessage: { state: true },
-    currentDirectory: { state: true },
-  }
-
-  declare level: LevelDefinition | undefined
-  declare levelIndex: number
-  declare hasNextLevel: boolean
-  declare completed: boolean
-  declare infoPanelOpen: boolean
-  declare notesOpen: boolean
-  declare private levelPassed: boolean
-  declare private resultMessage: string
-  declare private resultState: string
-  declare private serviceErrorMessage: string
-  declare private currentDirectory: string
+  @property({ attribute: false }) accessor level: LevelDefinition | undefined = undefined
+  @property({ attribute: false }) accessor levelIndex = 0
+  @property({ attribute: false }) accessor hasNextLevel = false
+  @property({ attribute: false }) accessor completed = false
+  @property({ attribute: false }) accessor infoPanelOpen = true
+  @property({ attribute: false }) accessor notesOpen = false
+  @state() private accessor levelPassed = false
+  @state() private accessor resultMessage = ''
+  @state() private accessor resultState = ''
+  @state() private accessor serviceErrorMessage = ''
+  @state() private accessor currentDirectory = '~/'
   private readonly gameService: ShellGameService
   private terminalInstance: ShellTerminal | undefined
   private operationGeneration: number = 0

@@ -1,16 +1,11 @@
 import { LitElement, html } from 'lit'
-import { VmStatus, type VmState } from './services/ShellGameService'
+import { property } from 'lit/decorators.js'
+import { VmStatus, type VmState } from '../services/ShellGameService'
 
 export class MachineStatusIndicator extends LitElement {
-  static properties = {
-    state: { attribute: false },
-    compact: { type: Boolean },
-    caption: { type: String },
-  }
-
-  declare state: VmState
-  declare compact: boolean
-  declare caption: string
+  @property({ attribute: false }) accessor state: VmState = { status: VmStatus.Stopped }
+  @property({ type: Boolean }) accessor compact = false
+  @property({ type: String }) accessor caption = ''
 
   constructor() {
     super()

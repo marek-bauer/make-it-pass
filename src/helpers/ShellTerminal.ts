@@ -10,7 +10,7 @@ export class ShellTerminal extends Terminal {
       ...options,
       disableStdin: true,
       fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace',
-      fontSize: 13,
+      fontSize: 16,
       cursorBlink: true,
       scrollback: 1000,
       theme: {
