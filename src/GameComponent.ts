@@ -89,6 +89,7 @@ export class GameComponent extends LitElement {
   }
 
   disconnectedCallback(): void {
+    this.operationGeneration += 1
     super.disconnectedCallback()
     this.gameService.detachTerminal(this.terminalInstance)
     this.terminalInstance?.dispose()

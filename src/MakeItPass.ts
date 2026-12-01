@@ -10,15 +10,26 @@ import { VmStatus } from './services/ShellGameService'
 const PROGRESS_STORAGE_KEY = 'make-it-pass.progress.v1'
 
 interface SavedProgress {
-  readonly selectedIndex: number
+  readonly selectedIndex: number | null
   readonly completedLevels: readonly number[]
-  readonly hasSelectedLevel: boolean
+}
+
+function getLevelIndexFromUrl(): number | undefined {
+  const levelParam = new URLSearchParams(window.location.search).get('level')
+  if (levelParam === null) return undefined
+
+  const levelNumber = Number(levelParam)
+  if (!Number.isInteger(levelNumber) || levelNumber < 1 || levelNumber > levels.length) {
+    return undefined
+  }
+  return levelNumber - 1
 }
 
 function loadProgress(): SavedProgress {
+  const urlSelectedIndex = getLevelIndexFromUrl()
   try {
     const savedProgress = localStorage.getItem(PROGRESS_STORAGE_KEY)
-    if (!savedProgress) return { selectedIndex: 0, completedLevels: [], hasSelectedLevel: false }
+    if (!savedProgress) return { selectedIndex: urlSelectedIndex ?? null, completedLevels: [] }
 
     const parsed: unknown = JSON.parse(savedProgress)
     if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
@@ -26,12 +37,14 @@ function loadProgress(): SavedProgress {
     }
 
     const record = parsed as Record<string, unknown>
-    const selectedIndex = typeof record.selectedIndex === 'number'
+    const storedSelectedIndex = record.selectedIndex === null || record.hasSelectedLevel === false
+      ? null
+      : typeof record.selectedIndex === 'number'
       && Number.isInteger(record.selectedIndex)
       && record.selectedIndex >= 0
       && record.selectedIndex < levels.length
       ? record.selectedIndex
-      : 0
+      : null
     const completedLevels = Array.isArray(record.completedLevels)
       ? [...new Set(record.completedLevels.filter((index): index is number =>
         typeof index === 'number'
@@ -41,20 +54,18 @@ function loadProgress(): SavedProgress {
       : []
 
     return {
-      selectedIndex,
+      selectedIndex: urlSelectedIndex ?? storedSelectedIndex,
       completedLevels,
-      hasSelectedLevel: typeof record.hasSelectedLevel === 'boolean' ? record.hasSelectedLevel : true,
     }
   } catch (error: unknown) {
     console.error('Could not load saved level progress:', error)
-    return { selectedIndex: 0, completedLevels: [], hasSelectedLevel: false }
+    return { selectedIndex: urlSelectedIndex ?? null, completedLevels: [] }
   }
 }
 
 export class MakeItPass extends LitElement {
   static properties = {
     selectedIndex: { state: true },
-    hasSelectedLevel: { state: true },
     completedLevels: { state: true },
     levelsOpen: { state: true },
     infoOpen: { state: true },
@@ -62,8 +73,7 @@ export class MakeItPass extends LitElement {
     machineStatus: { state: true },
   }
 
-  declare private selectedIndex: number
-  declare private hasSelectedLevel: boolean
+  declare private selectedIndex: number | null
   declare private completedLevels: readonly number[]
   declare private levelsOpen: boolean
   declare private infoOpen: boolean
@@ -74,10 +84,9 @@ export class MakeItPass extends LitElement {
     super()
     const savedProgress = loadProgress()
     this.selectedIndex = savedProgress.selectedIndex
-    this.hasSelectedLevel = savedProgress.hasSelectedLevel
     this.completedLevels = savedProgress.completedLevels
     this.levelsOpen = true
-    this.infoOpen = savedProgress.hasSelectedLevel
+    this.infoOpen = savedProgress.selectedIndex !== null
     this.notesOpen = false
     this.machineStatus = {
       state: { status: VmStatus.Stopped },
@@ -87,6 +96,7 @@ export class MakeItPass extends LitElement {
       canVerify: false,
       canAdvance: false,
     }
+    this.updateLevelUrl()
   }
 
   protected createRenderRoot(): HTMLElement {
@@ -94,17 +104,20 @@ export class MakeItPass extends LitElement {
   }
 
   render() {
-    const level = levels[this.selectedIndex]
-    if (!level) return nothing
+    const selectedIndex = this.selectedIndex
+    const level = selectedIndex === null ? undefined : levels[selectedIndex]
+    if (selectedIndex !== null && !level) return nothing
 
     return html`
       <div class="app-shell">
         <header class="topbar">
           <div class="topbar-brand">
-            <span class="game-name">Make it <strong>pass.</strong></span>
-            ${this.hasSelectedLevel ? html`
+            <button class="game-name home-link" type="button" aria-label="Make it pass — landing page" @click=${this.goHome}>
+              Make it <strong>pass.</strong>
+            </button>
+            ${selectedIndex !== null && level ? html`
               <span class="topbar-divider" aria-hidden="true">/</span>
-              <span class="current-level">${String(this.selectedIndex + 1).padStart(2, '0')} · ${level.title}</span>
+              <span class="current-level">${String(selectedIndex + 1).padStart(2, '0')} · ${level.title}</span>
             ` : nothing}
           </div>
           <nav class="topbar-actions" aria-label="Workspace controls">
@@ -117,14 +130,14 @@ export class MakeItPass extends LitElement {
             <button
               class=${this.infoOpen ? 'panel-toggle is-active' : 'panel-toggle'}
               type="button"
-              ?disabled=${!this.hasSelectedLevel}
+              ?disabled=${selectedIndex === null}
               aria-pressed=${this.infoOpen}
               @click=${this.toggleInfo}
             ><sl-icon src=${shoelaceIcons.briefing} aria-hidden="true"></sl-icon> Brief</button>
             <button
               class=${this.notesOpen ? 'panel-toggle is-active' : 'panel-toggle'}
               type="button"
-              ?disabled=${!this.hasSelectedLevel}
+              ?disabled=${selectedIndex === null}
               aria-pressed=${this.notesOpen}
               @click=${this.toggleNotes}
             ><sl-icon src=${shoelaceIcons.notes} aria-hidden="true"></sl-icon> Notes</button>
@@ -132,7 +145,7 @@ export class MakeItPass extends LitElement {
             <button
               class="topbar-action"
               type="button"
-              ?disabled=${!this.hasSelectedLevel || !this.machineStatus.canRestart}
+              ?disabled=${selectedIndex === null || !this.machineStatus.canRestart}
               @click=${this.restartMachine}
             >
               <sl-icon src=${shoelaceIcons.restart} aria-hidden="true"></sl-icon>
@@ -141,7 +154,7 @@ export class MakeItPass extends LitElement {
             <button
               class="topbar-action is-primary"
               type="button"
-              ?disabled=${!this.hasSelectedLevel || !this.machineStatus.canVerify}
+              ?disabled=${selectedIndex === null || !this.machineStatus.canVerify}
               @click=${this.verifySolution}
             >
               <sl-icon src=${shoelaceIcons.verify} aria-hidden="true"></sl-icon>
@@ -154,19 +167,19 @@ export class MakeItPass extends LitElement {
           ${this.levelsOpen ? html`
             <level-menu
               .levels=${levels}
-              .selectedIndex=${this.hasSelectedLevel ? this.selectedIndex : undefined}
+              .selectedIndex=${selectedIndex ?? undefined}
               .completedLevels=${this.completedLevels}
               @level-select=${this.handleLevelSelect}
               @level-panel-close=${this.closeLevels}
             ></level-menu>
           ` : nothing}
 
-          ${this.hasSelectedLevel ? html`
+          ${selectedIndex !== null && level ? html`
             <game-component
               .level=${level}
-              .levelIndex=${this.selectedIndex}
-              .hasNextLevel=${this.selectedIndex < levels.length - 1}
-              .completed=${this.completedLevels.includes(this.selectedIndex)}
+              .levelIndex=${selectedIndex}
+              .hasNextLevel=${selectedIndex < levels.length - 1}
+              .completed=${this.completedLevels.includes(selectedIndex)}
               .infoPanelOpen=${this.infoOpen}
               .notesOpen=${this.notesOpen}
               @machine-status-change=${this.handleMachineStatus}
@@ -214,8 +227,8 @@ export class MakeItPass extends LitElement {
             ${this.machineStatus.resultMessage}
           </span>
           <div class="status-bar-actions">
-            <button class="status-bar-action" type="button" ?disabled=${!this.hasSelectedLevel || !this.machineStatus.canRestart} @click=${this.restartMachine}>Restart machine</button>
-            <button class="status-bar-action is-verify" type="button" ?disabled=${!this.hasSelectedLevel || !this.machineStatus.canVerify} @click=${this.verifySolution}>Verify solution</button>
+            <button class="status-bar-action" type="button" ?disabled=${selectedIndex === null || !this.machineStatus.canRestart} @click=${this.restartMachine}>Restart machine</button>
+            <button class="status-bar-action is-verify" type="button" ?disabled=${selectedIndex === null || !this.machineStatus.canVerify} @click=${this.verifySolution}>Verify solution</button>
             ${this.machineStatus.canAdvance
               ? html`<button class="status-bar-action is-next" type="button" @click=${this.advanceLevel}>Next level <sl-icon src=${shoelaceIcons.next} aria-hidden="true"></sl-icon></button>`
               : nothing}
@@ -228,7 +241,6 @@ export class MakeItPass extends LitElement {
   private selectLevel(index: number): void {
     if (!Number.isInteger(index) || index < 0 || index >= levels.length) return
     this.selectedIndex = index
-    this.hasSelectedLevel = true
     this.infoOpen = true
     this.saveProgress()
   }
@@ -254,15 +266,47 @@ export class MakeItPass extends LitElement {
       localStorage.setItem(PROGRESS_STORAGE_KEY, JSON.stringify({
         selectedIndex: this.selectedIndex,
         completedLevels: this.completedLevels,
-        hasSelectedLevel: this.hasSelectedLevel,
       }))
     } catch (error: unknown) {
       console.error('Could not save level progress:', error)
     }
+    this.updateLevelUrl()
+  }
+
+  private updateLevelUrl(): void {
+    const url = new URL(window.location.href)
+    if (this.selectedIndex === null) {
+      url.searchParams.delete('level')
+    } else {
+      url.searchParams.set('level', String(this.selectedIndex + 1))
+    }
+
+    try {
+      window.history.replaceState(window.history.state, '', url)
+    } catch (error: unknown) {
+      console.error('Could not update the level in the URL:', error)
+    }
   }
 
   private advanceLevel = (): void => {
+    if (this.selectedIndex === null) return
     this.selectLevel(this.selectedIndex + 1)
+  }
+
+  private goHome = (): void => {
+    this.selectedIndex = null
+    this.levelsOpen = true
+    this.infoOpen = false
+    this.notesOpen = false
+    this.machineStatus = {
+      state: { status: VmStatus.Stopped },
+      resultMessage: '',
+      resultState: '',
+      canRestart: false,
+      canVerify: false,
+      canAdvance: false,
+    }
+    this.saveProgress()
   }
 
   private toggleLevels = (): void => {

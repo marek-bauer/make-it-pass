@@ -108,6 +108,24 @@ button {
   font-weight: 700;
 }
 
+.game-name.home-link {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  text-align: left;
+}
+
+.game-name.home-link:hover {
+  color: #ffffff;
+}
+
+.game-name.home-link:focus-visible {
+  border-radius: 2px;
+  outline: 2px solid var(--lime);
+  outline-offset: 4px;
+}
+
 .topbar-divider {
   color: #555e69;
 }
