@@ -27,3 +27,7 @@ mv "$INITTAB.tmp" "$INITTAB"
 if ! grep -q '^ttyS1::respawn:' "$INITTAB"; then
     printf '%s\n' 'ttyS1::respawn:/sbin/getty -L ttyS1 115200 vt100' >> "$INITTAB"
 fi
+
+if ! grep -q '^ttyS2::respawn:' "$INITTAB"; then
+    printf '%s\n' 'ttyS2::respawn:/usr/sbin/shellgame-cwd-monitor' >> "$INITTAB"
+fi

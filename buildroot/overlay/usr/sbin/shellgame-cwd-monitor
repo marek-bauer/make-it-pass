@@ -1,0 +1,92 @@
+#!/usr/bin/python3
+import base64
+import os
+import pwd
+import termios
+import tty
+
+
+PLAYER_UID = pwd.getpwnam("player").pw_uid
+PLAYER_TTY = "/dev/ttyS0"
+PREFIX = b"__CWD__"
+TTY_PATH = "/dev/ttyS2"
+
+
+def process_cwd(pid):
+    process_dir = f"/proc/{pid}"
+    try:
+        with open(f"{process_dir}/status", encoding="ascii") as status_file:
+            uid_line = next(
+                (line for line in status_file if line.startswith("Uid:")),
+                None,
+            )
+        if uid_line is None or int(uid_line.split()[1]) != PLAYER_UID:
+            return None
+
+        with open(f"{process_dir}/comm", encoding="ascii") as comm_file:
+            if comm_file.read().strip() != "bash":
+                return None
+        if os.readlink(f"{process_dir}/fd/0") != PLAYER_TTY:
+            return None
+
+        with open(f"{process_dir}/cmdline", "rb") as cmdline_file:
+            argv0 = cmdline_file.read().split(b"\0", 1)[0]
+        cwd = os.readlink(f"{process_dir}/cwd")
+        return argv0, cwd
+    except (FileNotFoundError, PermissionError, ProcessLookupError):
+        return None
+
+
+def player_cwd():
+    login_shell = None
+    fallback_shell = None
+
+    with os.scandir("/proc") as processes:
+        for entry in processes:
+            if not entry.name.isdecimal():
+                continue
+            pid = int(entry.name)
+            result = process_cwd(pid)
+            if result is None:
+                continue
+
+            argv0, cwd = result
+            candidate = (pid, cwd)
+            if argv0 == b"-bash":
+                if login_shell is None or pid > login_shell[0]:
+                    login_shell = candidate
+            elif fallback_shell is None or pid > fallback_shell[0]:
+                fallback_shell = candidate
+
+    shell = login_shell or fallback_shell
+    return None if shell is None else shell[1]
+
+
+tty_fd = os.open(TTY_PATH, os.O_RDWR | os.O_NOCTTY)
+tty.setraw(tty_fd)
+settings = termios.tcgetattr(tty_fd)
+settings[4] = termios.B115200
+settings[5] = termios.B115200
+termios.tcsetattr(tty_fd, termios.TCSANOW, settings)
+
+last_cwd = None
+request = bytearray()
+while True:
+    character = os.read(tty_fd, 1)
+    if character != b"\n":
+        if character != b"\r":
+            request.extend(character)
+            if len(request) > 16:
+                request.clear()
+        continue
+
+    should_report = request == b"?"
+    request.clear()
+    if not should_report:
+        continue
+
+    cwd = player_cwd()
+    if cwd is not None and cwd != last_cwd:
+        encoded_cwd = base64.b64encode(os.fsencode(cwd))
+        os.write(tty_fd, PREFIX + encoded_cwd + b"\n")
+        last_cwd = cwd

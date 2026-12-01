@@ -14,13 +14,13 @@ export class LevelMenu extends LitElement {
   }
 
   declare levels: readonly LevelDefinition[]
-  declare selectedIndex: number
+  declare selectedIndex: number | undefined
   declare completedLevels: readonly number[]
 
   constructor() {
     super()
     this.levels = []
-    this.selectedIndex = 0
+    this.selectedIndex = undefined
     this.completedLevels = []
   }
 

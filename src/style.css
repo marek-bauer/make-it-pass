@@ -46,6 +46,11 @@ level-notes {
   display: contents;
 }
 
+level-menu {
+  display: flex;
+  min-height: 0;
+}
+
 button,
 textarea {
   font: inherit;
@@ -194,6 +199,11 @@ button {
   color: #e3e8ee;
 }
 
+.panel-toggle:disabled {
+  cursor: not-allowed;
+  opacity: 0.4;
+}
+
 .panel-toggle sl-icon {
   color: #b6c0cd;
 }
@@ -207,6 +217,7 @@ button {
 
 .level-menu-panel {
   display: flex;
+  flex: 1;
   width: 248px;
   min-width: 248px;
   flex-direction: column;
@@ -374,6 +385,97 @@ button {
   grid-template-columns: minmax(0, 1fr);
   grid-template-rows: minmax(0, 1fr);
   background: #101318;
+}
+
+.welcome-screen {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  overflow-y: auto;
+  padding: clamp(24px, 6vw, 72px);
+  background:
+    radial-gradient(ellipse at 50% 40%, rgba(87, 111, 58, 0.12), transparent 58%),
+    #101318;
+}
+
+.welcome-content {
+  display: flex;
+  width: min(620px, 100%);
+  align-items: flex-start;
+  flex-direction: column;
+}
+
+.welcome-logo {
+  width: 76px;
+  height: 76px;
+  margin-bottom: 30px;
+}
+
+.welcome-kicker {
+  color: #a4c67a;
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 1.8px;
+}
+
+.welcome-content h1 {
+  margin: 12px 0 18px;
+  color: #f0f3f6;
+  font-size: clamp(36px, 5vw, 58px);
+  font-weight: 650;
+  letter-spacing: -2.5px;
+  line-height: 1.05;
+}
+
+.welcome-content h1 strong {
+  color: var(--lime);
+  font-weight: 700;
+}
+
+.welcome-intro {
+  max-width: 560px;
+  margin: 0;
+  color: #d7dee7;
+  font-size: clamp(16px, 2vw, 19px);
+  line-height: 1.55;
+}
+
+.welcome-description {
+  max-width: 560px;
+  margin: 16px 0 0;
+  color: #929eac;
+  font-size: 13px;
+  line-height: 1.8;
+}
+
+.welcome-description code {
+  color: #c6e4a0;
+  font-family: var(--mono);
+  font-size: 12px;
+}
+
+.welcome-prompt {
+  display: inline-flex;
+  min-height: 42px;
+  align-items: center;
+  gap: 10px;
+  margin-top: 30px;
+  padding: 0 13px;
+  border: 1px solid #343d30;
+  border-radius: 5px;
+  background: rgba(31, 39, 27, 0.65);
+  color: #c6d3b8;
+  font-size: 11px;
+}
+
+.welcome-prompt sl-icon {
+  width: 15px;
+  height: 15px;
+  color: var(--lime);
 }
 
 .game-workspace.with-notes {

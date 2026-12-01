@@ -4,6 +4,8 @@ import wasmUrl from 'v86/build/v86.wasm?url'
 import type { ShellTerminal } from '../ShellTerminal'
 
 const ROOT_PASSWORD = 'I-am-a-cheater'
+const INITIAL_DIRECTORY_CHECK_DELAY_MS = 100
+const DIRECTORY_CHECK_INTERVAL_MS = 3000
 
 export enum VmStatus {
   Stopped = 'stopped',
@@ -56,10 +58,13 @@ export class ShellGameService implements ReactiveController {
   private controllerLoginState: 'username' | 'password' | 'shell' = 'username'
   private outputTail: string = ''
   private controllerOutputTail: string = ''
+  private directoryOutputTail: string = ''
   private setupMarker: string | undefined
   private activeCheck: PendingCheck | undefined
   private pendingReset: PendingReset | undefined
   private generation: number = 0
+  private currentDirectoryHandler: ((path: string) => void) | undefined
+  private directoryCheckTimer: ReturnType<typeof setTimeout> | undefined
 
   /** Registers this service as a reactive controller of the supplied Lit host. */
   constructor(host: ReactiveControllerHost) {
@@ -106,7 +111,15 @@ export class ShellGameService implements ReactiveController {
     this.terminalInputSubscription = terminal.onData((data: string): void => {
       if (!this.emulator || !this.isReady) return
       this.emulator.serial_send_bytes(0, new TextEncoder().encode(data))
+      if (data.includes('\r') || data.includes('\n')) {
+        this.scheduleDirectoryCheck(INITIAL_DIRECTORY_CHECK_DELAY_MS)
+      }
     })
+  }
+
+  /** Receives the player shell's current directory from the guest monitor. */
+  setCurrentDirectoryHandler(handler: (path: string) => void): void {
+    this.currentDirectoryHandler = handler
   }
 
   /** Disconnects the terminal input listener, optionally only for a matching terminal. */
@@ -121,6 +134,7 @@ export class ShellGameService implements ReactiveController {
   /** Stops the VM and rejects pending operations when the Lit host disconnects. */
   hostDisconnected(): void {
     this.generation += 1
+    this.clearDirectoryCheck()
     this.rejectPending(new Error('The game component was disconnected.'))
     this.detachTerminal()
 
@@ -141,6 +155,7 @@ export class ShellGameService implements ReactiveController {
   /** Restarts the VM, provisions check.sh, and resolves when level setup succeeds. */
   reset(checkScript: readonly string[], preparationScript: readonly string[]): Promise<void> {
     this.generation += 1
+    this.clearDirectoryCheck()
     const generation = this.generation
     this.rejectPending(new Error('The VM was reset.'))
     this.checkScript = [...checkScript]
@@ -153,6 +168,7 @@ export class ShellGameService implements ReactiveController {
     this.setupMarker = undefined
     this.outputTail = ''
     this.controllerOutputTail = ''
+    this.directoryOutputTail = ''
     this.setState({ status: VmStatus.Starting })
 
     const ready: Promise<void> = new Promise<void>((resolve, reject): void => {
@@ -215,6 +231,7 @@ export class ShellGameService implements ReactiveController {
         initrd: { url: '/v86/shellgame-rootfs.cpio.gz' },
         cmdline: 'console=ttyS0,115200',
         uart1: true,
+        uart2: true,
         serial_console: { type: 'none' },
         autostart: true,
       })
@@ -227,6 +244,7 @@ export class ShellGameService implements ReactiveController {
       })
       instance.add_listener('serial0-output-byte', (byte: number): void => this.handleSerialByte(byte, instance))
       instance.add_listener('serial1-output-byte', (byte: number): void => this.handleControllerByte(byte, instance))
+      instance.add_listener('serial2-output-byte', (byte: number): void => this.handleDirectoryByte(byte, instance))
       instance.add_listener('download-error', (event: V86Event['download-error']): void => {
         if (this.emulator === instance) this.fail(new Error(`Could not load ${event.file_name}.`))
       })
@@ -251,6 +269,40 @@ export class ShellGameService implements ReactiveController {
       this.shellReady = true
       this.restartEnabled = true
       this.updateReadyStatus()
+    }
+  }
+
+  /** Decodes cwd updates emitted by the root monitor on UART2. */
+  private handleDirectoryByte(byte: number, instance: V86): void {
+    if (this.emulator !== instance) return
+
+    const character = String.fromCharCode(byte)
+    if (character !== '\n') {
+      if (character !== '\r') {
+        this.directoryOutputTail = (this.directoryOutputTail + character).slice(-8192)
+      }
+      return
+    }
+
+    const line = this.directoryOutputTail
+    this.directoryOutputTail = ''
+    if (line === '?') return
+    if (!line.startsWith('__CWD__')) {
+      if (line) console.error(`Unexpected cwd monitor output: ${line}`)
+      return
+    }
+
+    try {
+      const binary = atob(line.slice('__CWD__'.length))
+      const bytes = Uint8Array.from(binary, (value) => value.charCodeAt(0))
+      const path = new TextDecoder().decode(bytes)
+      if (!path.startsWith('/')) {
+        console.error('The cwd monitor reported a non-absolute path.')
+        return
+      }
+      this.currentDirectoryHandler?.(path)
+    } catch (error: unknown) {
+      console.error(`Could not decode cwd monitor output: ${getErrorMessage(error)}`)
     }
   }
 
@@ -297,6 +349,7 @@ export class ShellGameService implements ReactiveController {
     }
 
     this.setState({ status: VmStatus.Ready })
+    this.scheduleDirectoryCheck(INITIAL_DIRECTORY_CHECK_DELAY_MS)
     const pendingReset = this.pendingReset
     this.pendingReset = undefined
     pendingReset?.resolve()
@@ -371,6 +424,24 @@ export class ShellGameService implements ReactiveController {
   private sendControllerInput(input: string): void {
     if (!this.emulator) throw new Error('The VM is not running.')
     this.emulator.serial_send_bytes(1, new TextEncoder().encode(input))
+  }
+
+  /** Checks 100 ms after Enter, then repeats every three seconds. */
+  private scheduleDirectoryCheck(delay: number): void {
+    this.clearDirectoryCheck()
+    this.directoryCheckTimer = setTimeout((): void => {
+      this.directoryCheckTimer = undefined
+      if (!this.emulator || !this.isReady) return
+
+      this.emulator.serial_send_bytes(2, new TextEncoder().encode('?\n'))
+      this.scheduleDirectoryCheck(DIRECTORY_CHECK_INTERVAL_MS)
+    }, delay)
+  }
+
+  private clearDirectoryCheck(): void {
+    if (this.directoryCheckTimer === undefined) return
+    clearTimeout(this.directoryCheckTimer)
+    this.directoryCheckTimer = undefined
   }
 
   /** Updates the VM state and requests a Lit host render. */

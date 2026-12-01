@@ -8,6 +8,8 @@ import './MachineStatusIndicator'
 import './LevelBriefing'
 import './LevelNotes'
 
+const PLAYER_HOME = '/home/player'
+
 export interface LevelEventDetail {
   levelIndex: number
 }
@@ -37,6 +39,7 @@ export class GameComponent extends LitElement {
     resultMessage: { state: true },
     resultState: { state: true },
     serviceErrorMessage: { state: true },
+    currentDirectory: { state: true },
   }
 
   declare level: LevelDefinition | undefined
@@ -49,6 +52,7 @@ export class GameComponent extends LitElement {
   declare private resultMessage: string
   declare private resultState: string
   declare private serviceErrorMessage: string
+  declare private currentDirectory: string
   private readonly gameService: ShellGameService
   private terminalInstance: ShellTerminal | undefined
   private operationGeneration: number = 0
@@ -65,7 +69,9 @@ export class GameComponent extends LitElement {
     this.resultMessage = ''
     this.resultState = ''
     this.serviceErrorMessage = ''
+    this.currentDirectory = '~/'
     this.gameService = new ShellGameService(this)
+    this.gameService.setCurrentDirectoryHandler(this.handleCurrentDirectoryChange)
   }
 
   protected createRenderRoot(): HTMLElement {
@@ -112,7 +118,7 @@ export class GameComponent extends LitElement {
       <main class=${this.workspaceClass}>
         <section class="terminal-panel" aria-label="Emulated Linux machine">
           <div class="terminal-tabbar">
-            <div class="terminal-tab">player@make-it-pass <span class="terminal-path">~/</span></div>
+            <div class="terminal-tab">player@make-it-pass <span class="terminal-path">${this.currentDirectory}</span></div>
             <machine-status-indicator .state=${this.machineState}></machine-status-indicator>
           </div>
           <div id="terminal" class="terminal" role="application" aria-label="Linux serial terminal" @click=${this.focusTerminal}></div>
@@ -256,6 +262,7 @@ export class GameComponent extends LitElement {
     if (!level) return
 
     const generation = ++this.operationGeneration
+    this.currentDirectory = '~/'
     this.serviceErrorMessage = ''
     this.resultMessage = ''
     this.resultState = ''
@@ -264,6 +271,19 @@ export class GameComponent extends LitElement {
       if (generation !== this.operationGeneration) return
       this.serviceErrorMessage = getErrorMessage(error)
     })
+  }
+
+  private handleCurrentDirectoryChange = (path: string): void => {
+    const displayPath = this.formatPath(path)
+    if (displayPath !== this.currentDirectory) {
+      this.currentDirectory = displayPath
+    }
+  }
+
+  private formatPath(path: string): string {
+    if (path === PLAYER_HOME) return '~/'
+    if (path.startsWith(`${PLAYER_HOME}/`)) return `~${path.slice(PLAYER_HOME.length)}`
+    return path
   }
 
 }
