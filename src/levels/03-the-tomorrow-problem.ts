@@ -25,6 +25,6 @@ export const level03 = {
     'chown player:player /home/player/.bashrc',
     'chmod 0644 /home/player/.bashrc',
   ],
-  description: html`The verifier is read-only. Explore the machine and find a way to make the level pass.`,
+  description: html`An easy one: be patient and wait until tomorrow. Once the new day begins, the level will pass.`,
   files: ['/home/player/check.sh'],
 } as const satisfies LevelDefinition
