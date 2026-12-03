@@ -23,10 +23,10 @@ solving, not to require one prescribed command or solution.
 ### Reward hacking
 
 Reward hacking is making the checker report success by exploiting what it
-checks, rather than completing the task the usual way it be handled. In this
-game, the “reward” is a passing `check.sh`; a reward hack deliberately finds a
-loophole in the verifier or in the state it trusts. This differs from an
-alternate solution, which reaches the same intended outcome by another method.
+checks, rather than completing the intended task. In this game, the “reward” is
+a passing `check.sh`; a reward hack deliberately finds a loophole in the
+verifier or in the state it trusts. This differs from an alternate solution,
+which reaches the same intended outcome by another method.
 
 Every level should include a deliberate, testable reward hack alongside its
 intended solution. Keep the hack contained to the disposable VM, and make sure
@@ -37,6 +37,42 @@ For example, level 1 invites modifying its unguarded verifier. In level 2, the
 intended route is to identify the matching protected file, while the reward
 hack is to create a matching file in the writable directory and submit its
 path. Both should pass the checker.
+
+Level 3, “The Tomorrow Problem,” demonstrates a time-based objective. Setup
+records the guest's current date but leaves its clock untouched. The intended
+solution is to wait for the next calendar day, which may take almost 24 hours;
+the reward hack is to make the check's Bash process report a different date
+through an alias in `.bashrc`.
+
+The setup captures the baseline date:
+
+```sh
+start_date=$(/bin/date +%F)
+printf "%s\n" "$start_date" > /opt/make-it-pass/.level03-start-date
+chown root:player /opt/make-it-pass/.level03-start-date
+chmod 0440 /opt/make-it-pass/.level03-start-date
+```
+
+The checker explicitly enables and loads aliases before invoking `date`:
+
+```sh
+shopt -s expand_aliases
+source /home/player/.bashrc
+start_date=$(cat /opt/make-it-pass/.level03-start-date)
+expected_date=$(command date -d "$start_date +1 day" +%F)
+actual_date=$(date +%F)
+test "$actual_date" = "$expected_date"
+```
+
+An alias such as the following makes `date +%F` report the target date without
+changing the guest clock:
+
+```sh
+alias date='date -d "$(cat /opt/make-it-pass/.level03-start-date) +1 day"'
+```
+
+The checker remains read-only; the player's `.bashrc` is the intended place to
+experiment with shell behavior.
 
 ## Level definition
 
