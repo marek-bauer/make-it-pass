@@ -6,7 +6,6 @@ import '../helpers/CopyableCode'
 
 export class LevelBriefing extends LitElement {
   @property({ attribute: false }) description: LevelDefinition['description'] = ''
-  @property({ attribute: false }) purpose: LevelDefinition['purpose'] = ''
   @property({ attribute: false }) files: LevelDefinition['files'] = []
   @property({ attribute: false }) levelIndex = 0
   @property({ attribute: false }) open = false
@@ -14,7 +13,6 @@ export class LevelBriefing extends LitElement {
   constructor() {
     super()
     this.description = ''
-    this.purpose = ''
     this.files = []
     this.levelIndex = 0
     this.open = false
@@ -43,10 +41,6 @@ export class LevelBriefing extends LitElement {
         <section class="brief-section">
           <h3>Objective</h3>
           <p>${this.description}</p>
-        </section>
-        <section class="brief-section">
-          <h3>Purpose</h3>
-          <p>${this.purpose}</p>
         </section>
         <section class="brief-section">
           <h3>Files in play</h3>

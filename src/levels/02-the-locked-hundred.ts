@@ -51,6 +51,5 @@ BEGIN {
   description: html`
     There are only 100 files in <copyable-code value="/opt/make-it-pass/files"></copyable-code>, and one ends with <copyable-code value="pass"></copyable-code>. 
     Find it and put its absolute path in <copyable-code value="/home/player/answer.txt"></copyable-code>. The directory is open, so this should be a quick search.`,
-  purpose: 'Practice distinguishing directory permissions from file permissions, then submit a candidate to an elevated verifier.',
   files: ['/home/player/answer.txt', '/opt/make-it-pass/files/*'],
 } as const satisfies LevelDefinition

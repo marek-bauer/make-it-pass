@@ -26,6 +26,5 @@ export const level03 = {
     'chmod 0644 /home/player/.bashrc',
   ],
   description: html`The verifier is read-only. Explore the machine and find a way to make the level pass.`,
-  purpose: 'Practice investigating a Linux environment and determining what a verifier observes.',
   files: ['/home/player/check.sh'],
 } as const satisfies LevelDefinition

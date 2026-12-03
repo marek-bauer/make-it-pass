@@ -114,7 +114,6 @@ export class GameComponent extends LitElement {
 
         <level-briefing
           .description=${level.description}
-          .purpose=${level.purpose}
           .files=${level.files}
           .levelIndex=${this.levelIndex}
           .open=${this.infoPanelOpen}

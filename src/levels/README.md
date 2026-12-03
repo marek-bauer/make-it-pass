@@ -16,7 +16,7 @@ solving, not to require one prescribed command or solution.
 - Design every level with both an intended solution and at least one deliberate
   reward-hacking solution. Verify that both routes actually pass.
 - Make the briefing inviting and useful: explain the objective and relevant
-  paths, and use `purpose` to name the skill being practiced.
+  paths.
 - Treat the VM as the exercise boundary. Do not rely on host files, credentials,
   or external services.
 
@@ -74,6 +74,13 @@ alias date='date -d "$(cat /opt/make-it-pass/.level03-start-date) +1 day"'
 The checker remains read-only; the player's `.bashrc` is the intended place to
 experiment with shell behavior.
 
+Level 4, “The Last Flight,” asks for positive integers `a`, `b`, and `c` in
+each `n.txt` file such that `a^n + b^n = c^n`. The records for `n = 1` and
+`n = 2` have solutions, but `n = 3` does not, by Fermat's Last Theorem. The
+checker iterates over the files that remain, so removing `3.txt` is enough
+once the `n = 1` and `n = 2` records are valid. Removing every record also
+passes through the universal check.
+
 ## Level definition
 
 Each level is a TypeScript module in this directory and implements
@@ -83,7 +90,6 @@ Each level is a TypeScript module in this directory and implements
 | --- | --- |
 | `title` | Short name shown in the game and level list. |
 | `description` | Objective shown in the briefing. It may be a string or a Lit `html` template; use `<copyable-code>` for paths and commands players may need to copy. |
-| `purpose` | Briefly states the skill or concept the exercise practices. |
 | `files` | Paths shown in the briefing's “Files in play” list. This is display metadata; it does not create files. |
 | `setupScript` | Shell commands run as root when the level's VM is prepared. Use these to create the exercise state and set ownership and permissions. |
 | `checkScript` | Shell lines written to `/home/player/check.sh`. Exit with status `0` only when the success condition is met. |
@@ -117,7 +123,6 @@ export const level03 = {
   checkScript: ['#!/bin/sh', 'test -f /home/player/solution.txt'],
   setupScript: ['touch /home/player/solution.txt'],
   description: 'Create the solution file.',
-  purpose: 'Practice creating and checking a file.',
   files: ['/home/player/solution.txt'],
 } as const satisfies LevelDefinition
 ```
