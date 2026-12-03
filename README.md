@@ -16,6 +16,13 @@ pnpm dev
 
 Run `pnpm typecheck` to check the TypeScript source.
 
+## Deploy to GitHub Pages
+
+The GitHub Actions workflow builds and deploys the page to
+`https://marek-bauer.github.io/make-it-pass/` whenever changes are pushed to
+`master`, or when manually triggered from the Actions tab. In the repository's
+**Settings → Pages**, set the build and deployment source to **GitHub Actions**.
+
 Build the guest image at least once using the instructions below before starting Vite. The visible serial terminal automatically logs in as the unprivileged `player` user, clears the boot output, and displays `# Good luck`. Terminal input and the **Run check.sh** button stay disabled until level setup succeeds. Level metadata and its initial `check.sh` and root setup script are defined in `src/level.ts`; the root-created check defaults to executable but read-only, while level 1 explicitly grants the `player` group write access. The **Run check.sh** button executes it as `player` in a separate, hidden root-controlled serial session and reports whether it exited with code 0. The guest root password is `I-am-a-cheater`; it is intentionally public and is not a security boundary. Restarting the machine resets the guest.
 
 ## Build your own Linux image

@@ -189,7 +189,7 @@ export class MakeItPass extends LitElement {
           ` : html`
             <main class="welcome-screen">
               <section class="welcome-content" aria-labelledby="welcome-title">
-                <img class="welcome-logo" src="/favicon.svg" alt="" aria-hidden="true" />
+                <img class="welcome-logo" src="${import.meta.env.BASE_URL}favicon.svg" alt="" aria-hidden="true" />
                 <span class="welcome-kicker">REWARD HACKING GAME</span>
                 <h1 id="welcome-title">Make it <strong>pass.</strong></h1>
                 <p class="welcome-intro">

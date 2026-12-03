@@ -1,6 +1,7 @@
 import { defineConfig } from 'vite'
 
-export default defineConfig({
+export default defineConfig(({ command }) => ({
+  base: command === 'build' ? '/make-it-pass/' : '/',
   oxc: {
     decorator: { legacy: true },
     typescript: {
@@ -8,4 +9,4 @@ export default defineConfig({
       useDefineForClassFields: false,
     },
   },
-})
+}))
